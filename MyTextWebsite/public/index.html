@@ -5,7 +5,460 @@
 </head>
 <body>
 
-    <a href="/code.txt" target="_blank">Open TXT File</a>
-    
+    <p>
+        MACHINE LEARNING PRACTICAL CODES
+
+These programs use a CSV file supplied in your college practical. They
+do not require internet while running, provided Python and the required
+libraries are already installed.
+
+IMPORTANT
+
+1.  Run the COMMON SETUP once.
+2.  Change “your_file.csv” to the actual CSV filename.
+3.  Enter the exact target column name when prompted.
+4.  Run only the implementation requested by the examiner.
+5.  Regression requires a numerical target. Classification requires a
+    class/category target.
+6.  K-Means, PCA and SVD do not require a target column.
+
+============================================================ PART 1 -
+COMMON SETUP (RUN ONCE)
+============================================================
+
+Import libraries
+
+import pandas as pd import numpy as np import matplotlib.pyplot as plt
+
+from sklearn.model_selection import train_test_split from
+sklearn.preprocessing import LabelEncoder, StandardScaler from
+sklearn.metrics import accuracy_score, mean_squared_error
+
+Load CSV dataset
+
+df = pd.read_csv(“your_file.csv”)
+
+print(df.head()) print(df.info()) print(df.columns)
+
+Select target column
+
+target = input(“Enter target column name:”)
+
+Remove rows with missing target
+
+df = df.dropna(subset=[target])
+
+Separate input features and target
+
+X = pd.get_dummies(df.drop(columns=[target]), drop_first=True) X =
+X.fillna(X.median())
+
+y = df[target]
+
+Encode target for classification
+
+y_class = LabelEncoder().fit_transform(y)
+
+Convert target to numeric for regression
+
+y_reg = pd.to_numeric(y, errors=“coerce”)
+
+—————- CLASSIFICATION DATA —————-
+
+Xc_train, Xc_test, yc_train, yc_test = train_test_split( X, y_class,
+test_size=0.2, random_state=42 )
+
+Scale classification features
+
+scaler_c = StandardScaler() Xc_train_s =
+scaler_c.fit_transform(Xc_train) Xc_test_s = scaler_c.transform(Xc_test)
+
+—————- REGRESSION DATA —————-
+
+valid = y_reg.notna() Xr = X.loc[valid] yr = y_reg.loc[valid]
+
+Xr_train, Xr_test, yr_train, yr_test = train_test_split( Xr, yr,
+test_size=0.2, random_state=42 )
+
+Scale regression features
+
+scaler_r = StandardScaler() Xr_train_s =
+scaler_r.fit_transform(Xr_train) Xr_test_s = scaler_r.transform(Xr_test)
+
+—————- UNSUPERVISED DATA —————-
+
+Xu = StandardScaler().fit_transform(X)
+
+============================================================ PART 2 -
+INDIVIDUAL IMPLEMENTATIONS
+============================================================
+
+  ------------------------------------------
+  1. LINEAR REGRESSION
+  Equation + actual data + regression line
+  ------------------------------------------
+
+from sklearn.linear_model import LinearRegression
+
+Select one input feature
+
+col = Xr.select_dtypes(include=np.number).columns[0]
+
+model = LinearRegression() model.fit(Xr_train[[col]], yr_train)
+
+pred = model.predict(Xr_test[[col]])
+
+print(“Slope:”, model.coef_[0]) print(“Intercept:”, model.intercept_)
+print(“Equation: Y =”, model.coef_[0], “X +”, model.intercept_)
+print(“MSE:”, mean_squared_error(yr_test, pred))
+
+Sort x-values so the regression line displays correctly
+
+order = np.argsort(Xr_test[col].values)
+
+plt.scatter(Xr_test[col], yr_test, label=“Actual”)
+plt.plot(Xr_test[col].values[order], pred[order], color=“red”,
+label=“Regression Line”) plt.xlabel(col) plt.ylabel(“Target”)
+plt.title(“Linear Regression”) plt.legend() plt.show()
+
+  --------------------------------------
+  2. MULTIPLE LINEAR REGRESSION
+  Equation + actual vs predicted graph
+  --------------------------------------
+
+from sklearn.linear_model import LinearRegression
+
+model = LinearRegression() model.fit(Xr_train, yr_train)
+
+pred = model.predict(Xr_test)
+
+print(“Coefficients:”, model.coef_) print(“Intercept:”,
+model.intercept_) print(“Equation: Y =”, model.coef_, “X +”,
+model.intercept_) print(“MSE:”, mean_squared_error(yr_test, pred))
+
+plt.scatter(yr_test, pred) plt.xlabel(“Actual”) plt.ylabel(“Predicted”)
+plt.title(“Multiple Linear Regression”) plt.show()
+
+  --------------------------------------
+  3. LOGISTIC REGRESSION
+  Accuracy + actual vs predicted graph
+  --------------------------------------
+
+from sklearn.linear_model import LogisticRegression
+
+model = LogisticRegression(max_iter=1000) model.fit(Xc_train_s,
+yc_train)
+
+pred = model.predict(Xc_test_s)
+
+print(“Accuracy:”, accuracy_score(yc_test, pred))
+
+plt.plot(yc_test, label=“Actual”) plt.plot(pred, label=“Predicted”)
+plt.title(“Logistic Regression”) plt.legend() plt.show()
+
+  ---------------------------------------------------
+  4. SUPPORT VECTOR MACHINE (SVM)
+  Accuracy + decision boundary (first two features)
+  ---------------------------------------------------
+
+from sklearn.svm import SVC
+
+model = SVC(kernel=“linear”) model.fit(Xc_train_s, yc_train)
+
+pred = model.predict(Xc_test_s) print(“Accuracy:”,
+accuracy_score(yc_test, pred))
+
+Draw a 2D decision boundary using the first two features
+
+if Xc_train_s.shape[1] >= 2: svm = SVC(kernel=“linear”)
+svm.fit(Xc_train_s[:, :2], yc_train)
+
+    xx, yy = np.meshgrid(
+        np.linspace(Xc_train_s[:, 0].min()-1,
+                    Xc_train_s[:, 0].max()+1, 100),
+        np.linspace(Xc_train_s[:, 1].min()-1,
+                    Xc_train_s[:, 1].max()+1, 100)
+    )
+
+    Z = svm.predict(np.c_[xx.ravel(), yy.ravel()])
+    Z = Z.reshape(xx.shape)
+
+    plt.contourf(xx, yy, Z, alpha=0.3)
+    plt.scatter(Xc_train_s[:, 0], Xc_train_s[:, 1],
+                c=yc_train)
+    plt.title("SVM Decision Boundary")
+    plt.show()
+
+else: print(“Decision boundary graph needs at least two features.”)
+
+  ----------------------------------------
+  5. SUPPORT VECTOR REGRESSION (SVR)
+  Regression graph + bias/residual curve
+  ----------------------------------------
+
+from sklearn.svm import SVR
+
+model = SVR(kernel=“rbf”) model.fit(Xr_train_s, yr_train)
+
+pred = model.predict(Xr_test_s)
+
+print(“MSE:”, mean_squared_error(yr_test, pred))
+
+plt.plot(yr_test.values, label=“Actual”) plt.plot(pred,
+label=“Predicted”) plt.title(“SVR Regression”) plt.legend() plt.show()
+
+Residual / prediction error curve
+
+bias = yr_test.values - pred
+
+plt.plot(bias) plt.axhline(0, color=“red”) plt.title(“SVR Bias /
+Residual Curve”) plt.xlabel(“Samples”) plt.ylabel(“Actual - Predicted”)
+plt.show()
+
+  ------------------------------------------------
+  6. GINI INDEX + DECISION TREE
+  Tree diagram displays Gini values at each node
+  ------------------------------------------------
+
+from sklearn.tree import DecisionTreeClassifier, plot_tree
+
+model = DecisionTreeClassifier( criterion=“gini”, random_state=42 )
+model.fit(Xc_train, yc_train)
+
+pred = model.predict(Xc_test) print(“Accuracy:”, accuracy_score(yc_test,
+pred))
+
+plt.figure(figsize=(14, 7)) plot_tree(model, feature_names=X.columns,
+filled=True, rounded=True, max_depth=3) plt.title(“Decision Tree - GINI
+Index”) plt.show()
+
+  -------------------------------
+  7. CART - CLASSIFICATION TREE
+  Tree structure
+  -------------------------------
+
+from sklearn.tree import DecisionTreeClassifier, plot_tree
+
+model = DecisionTreeClassifier(random_state=42) model.fit(Xc_train,
+yc_train)
+
+pred = model.predict(Xc_test) print(“Accuracy:”, accuracy_score(yc_test,
+pred))
+
+plt.figure(figsize=(14, 7)) plot_tree(model, feature_names=X.columns,
+filled=True, rounded=True, max_depth=3) plt.title(“CART Decision Tree”)
+plt.show()
+
+  ----------------------------------------------
+  8. RANDOM FOREST
+  Accuracy + first decision tree visualization
+  ----------------------------------------------
+
+from sklearn.ensemble import RandomForestClassifier from sklearn.tree
+import plot_tree
+
+model = RandomForestClassifier( n_estimators=100, random_state=42 )
+model.fit(Xc_train, yc_train)
+
+pred = model.predict(Xc_test) print(“Accuracy:”, accuracy_score(yc_test,
+pred))
+
+plt.figure(figsize=(14, 7)) plot_tree(model.estimators_[0],
+feature_names=X.columns, filled=True, rounded=True, max_depth=3)
+plt.title(“Random Forest - First Tree”) plt.show()
+
+  ------------
+  9. BAGGING
+  Accuracy
+  ------------
+
+from sklearn.ensemble import BaggingClassifier
+
+model = BaggingClassifier( n_estimators=50, random_state=42 )
+model.fit(Xc_train, yc_train)
+
+pred = model.predict(Xc_test) print(“Bagging Accuracy:”,
+accuracy_score(yc_test, pred))
+
+  -------------------------
+  10. BOOSTING - ADABOOST
+  Accuracy
+  -------------------------
+
+from sklearn.ensemble import AdaBoostClassifier
+
+model = AdaBoostClassifier( n_estimators=50, random_state=42 )
+model.fit(Xc_train, yc_train)
+
+pred = model.predict(Xc_test) print(“Boosting Accuracy:”,
+accuracy_score(yc_test, pred))
+
+  -------------------------------------------------------------------
+  11. K-MEANS CLUSTERING + MST
+  Cluster graph + sorted edges + Minimum Spanning Tree + total cost
+  -------------------------------------------------------------------
+
+from sklearn.cluster import KMeans from sklearn.metrics import
+pairwise_distances
+
+A = Xu k = min(3, len(A))
+
+K-Means
+
+model = KMeans(n_clusters=k, random_state=42, n_init=10) labels =
+model.fit_predict(A)
+
+print(“Cluster Labels:”, labels) print(“Centroids:”,
+model.cluster_centers_) print(“Inertia:”, model.inertia_)
+
+Cluster graph
+
+plt.scatter( A[:, 0], A[:, 1] if A.shape[1] > 1 else np.zeros(len(A)),
+c=labels ) plt.title(“K-Means Clustering”) plt.show()
+
+Pairwise distances and sorted edges
+
+D = pairwise_distances(A)
+
+edges = sorted( (D[i, j], i, j) for i in range(len(A)) for j in
+range(i+1, len(A)) )
+
+print(“Sorted Edges:”, edges)
+
+Kruskal’s algorithm
+
+parent = list(range(len(A)))
+
+def find(i): if parent[i] != i: parent[i] = find(parent[i]) return
+parent[i]
+
+mst = [] cost = 0
+
+for w, u, v in edges: a, b = find(u), find(v)
+
+    if a != b:
+        parent[a] = b
+        mst.append((u, v, w))
+        cost += w
+
+print(“Minimum Spanning Tree:”, mst) print(“Total MST Cost:”, cost)
+
+  ------------------------------------------------------------
+  12. PCA - PRINCIPAL COMPONENT ANALYSIS
+  Centered data + covariance + eigenvalues + feature vectors
+  + before/after PCA graphs
+  ------------------------------------------------------------
+
+from sklearn.decomposition import PCA
+
+A = Xu
+
+Center data
+
+centered = A - A.mean(axis=0)
+
+Covariance matrix
+
+cov = np.cov(centered, rowvar=False)
+
+Eigenvalues and eigenvectors
+
+eigenvalues, eigenvectors = np.linalg.eigh(cov)
+
+idx = np.argsort(eigenvalues)[::-1] eigenvalues = eigenvalues[idx]
+eigenvectors = eigenvectors[:, idx]
+
+print(“Centered Data:”, centered) print(“Covariance Matrix:”, cov)
+print(“Eigenvalues:”, eigenvalues) print(“Feature Vectors:”,
+eigenvectors)
+
+PCA
+
+n = min(2, A.shape[0], A.shape[1]) model = PCA(n_components=n) reduced =
+model.fit_transform(A)
+
+print(“Before PCA:”, A.shape) print(“After PCA:”, reduced.shape)
+print(“Explained Variance:”, model.explained_variance_ratio_)
+
+Before PCA graph
+
+if A.shape[1] >= 2: plt.scatter(A[:, 0], A[:, 1]) plt.title(“Before
+PCA”) plt.show()
+
+After PCA graph
+
+if n == 2: plt.scatter(reduced[:, 0], reduced[:, 1]) plt.title(“After
+PCA”) plt.show() else: print(“Only one principal component is
+available.”)
+
+  -----------------------------------------
+  13. SVD - SINGULAR VALUE DECOMPOSITION
+  U + Singular Values + VT + reduced data
+  -----------------------------------------
+
+from sklearn.decomposition import TruncatedSVD
+
+A = Xu
+
+SVD decomposition
+
+U, S, VT = np.linalg.svd(A, full_matrices=False)
+
+print(“U Matrix:”, U) print(“Singular Values:”, S) print(“VT Matrix:”,
+VT)
+
+Dimensionality reduction
+
+n = min(2, A.shape[1], A.shape[0]-1)
+
+if n >= 1: model = TruncatedSVD(n_components=n, random_state=42) reduced
+= model.fit_transform(A)
+
+    print("Before SVD:", A.shape)
+    print("After SVD:", reduced.shape)
+    print("Explained Variance:",
+          model.explained_variance_ratio_)
+
+    if n == 2:
+        plt.scatter(reduced[:, 0], reduced[:, 1])
+        plt.title("SVD Reduced Data")
+        plt.show()
+
+else: print(“SVD needs at least two rows and two features.”)
+
+============================================================ PART 3 -
+QUICK EXAM REFERENCE
+============================================================
+
+1.  Linear Regression - Numerical target, one feature
+2.  Multiple Regression - Numerical target, multiple features
+3.  Logistic Regression - Classification
+4.  SVM - Classification
+5.  SVR - Numerical target
+6.  GINI Index - Classification tree impurity
+7.  CART - Classification and Regression Tree
+8.  Random Forest - Multiple decision trees
+9.  Bagging - Ensemble classification
+10. Boosting - Sequential ensemble classification
+11. K-Means - Clustering, no target
+12. PCA - Dimensionality reduction
+13. SVD - Matrix decomposition / reduction
+
+IMPORTANT LIMITATIONS
+
+-   The common setup assumes a normal tabular CSV dataset.
+-   The target column must be selected correctly.
+-   Regression algorithms require a numerical target.
+-   Classification algorithms require a categorical/class target.
+-   If the CSV contains date or free-text columns, extra preprocessing
+    may be needed.
+-   If a dataset has no numerical input columns, the scaling and PCA/SVD
+    examples need adjustment.
+-   The MST implementation creates all pairwise edges and is intended
+    for small practical datasets.
+-   Install numpy, pandas, matplotlib, scikit-learn and scipy before the
+    exam. No internet is needed during execution if these packages are
+    already installed.
+    </p>
 </body>
 </html>
